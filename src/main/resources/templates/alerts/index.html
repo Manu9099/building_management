@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+    <title>BMS — Alertas</title>
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:'Segoe UI',Tahoma,sans-serif;background:#f8fafc;color:#111;}
+        main{padding:2rem;max-width:1300px;margin:0 auto;}
+        .page-header{margin-bottom:2rem;}
+        .page-header h1{font-size:1.5rem;font-weight:700;letter-spacing:-.5px;}
+        .page-header p{font-size:.85rem;color:#6b7280;margin-top:.25rem;}
+        .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:2rem;}
+        .stat{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:1.25rem 1.5rem;}
+        .stat-label{font-size:.72rem;color:#6b7280;font-weight:500;text-transform:uppercase;letter-spacing:.5px;margin-bottom:.4rem;}
+        .stat-value{font-size:1.75rem;font-weight:700;color:#111;}
+        .stat-critical .stat-value{color:#dc2626;}
+        .section-title{font-size:.78rem;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:1rem;}
+        .alerts-list{display:flex;flex-direction:column;gap:.75rem;}
+        .alert-card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:1.25rem 1.5rem;display:flex;gap:1rem;align-items:flex-start;border-left:4px solid #e5e7eb;}
+        .alert-card.sev-CRITICAL{border-left-color:#ef4444;}
+        .alert-card.sev-HIGH{border-left-color:#f97316;}
+        .alert-card.sev-MEDIUM{border-left-color:#eab308;}
+        .alert-card.sev-LOW{border-left-color:#6b7280;}
+        .alert-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+        .dot-CRITICAL{background:#ef4444;} .dot-HIGH{background:#f97316;} .dot-MEDIUM{background:#eab308;} .dot-LOW{background:#9ca3af;}
+        .alert-body{flex:1;}
+        .alert-title{font-size:.9rem;font-weight:600;color:#111;margin-bottom:.3rem;}
+        .alert-desc{font-size:.8rem;color:#6b7280;margin-bottom:.5rem;}
+        .alert-meta{display:flex;gap:.75rem;flex-wrap:wrap;}
+        .badge{font-size:.65rem;font-weight:600;padding:.2rem .6rem;border-radius:20px;text-transform:uppercase;}
+        .b-critical{background:#fef2f2;color:#dc2626;border:1px solid #fecaca;}
+        .b-high{background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;}
+        .b-medium{background:#fefce8;color:#a16207;border:1px solid #fde68a;}
+        .b-low{background:#f3f4f6;color:#4b5563;border:1px solid #e5e7eb;}
+        .b-ack{background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;}
+        .meta-txt{font-size:.72rem;color:#9ca3af;}
+        .empty{text-align:center;padding:4rem;font-size:.9rem;color:#9ca3af;}
+        .empty-icon{font-size:2.5rem;margin-bottom:.75rem;}
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments/nav :: nav('alerts')}"></div>
+<main>
+    <div class="page-header">
+        <h1>Alertas del Sistema</h1>
+        <p>Eventos y notificaciones activas del edificio</p>
+    </div>
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-label">Alertas activas</div>
+            <div class="stat-value" th:text="${totalActive ?: 0}">0</div>
+        </div>
+        <div class="stat stat-critical">
+            <div class="stat-label">Críticas</div>
+            <div class="stat-value" th:text="${totalCritical ?: 0}">0</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">No reconocidas</div>
+            <div class="stat-value" th:text="${unacknowledged ?: 0}">0</div>
+        </div>
+    </div>
+
+    <div class="section-title">Alertas activas</div>
+
+    <div th:if="${alerts != null and !alerts.isEmpty()}" class="alerts-list">
+        <div th:each="a : ${alerts}" class="alert-card" th:classappend="'sev-' + (${a.severity} ?: 'LOW')">
+            <span class="alert-dot" th:classappend="'dot-' + (${a.severity} ?: 'LOW')"></span>
+            <div class="alert-body">
+                <div class="alert-title" th:text="${a.title}">Título</div>
+                <div class="alert-desc" th:text="${a.description ?: 'Sin descripción'}">Descripción</div>
+                <div class="alert-meta">
+                    <span class="badge"
+                          th:classappend="${a.severity=='CRITICAL'} ? 'b-critical' : (${a.severity=='HIGH'} ? 'b-high' : (${a.severity=='MEDIUM'} ? 'b-medium' : 'b-low'))"
+                          th:text="${a.severity ?: 'LOW'}">LOW</span>
+                    <span class="badge b-ack" th:if="${a.acknowledged}">Reconocida</span>
+                    <span class="meta-txt" th:text="${a.category ?: ''}">Categoría</span>
+                    <span class="meta-txt" th:if="${a.floor}" th:text="'Piso: ' + ${a.floor}">Piso</span>
+                    <span class="meta-txt" th:if="${a.sourceSystem}" th:text="'Sistema: ' + ${a.sourceSystem}">Sistema</span>
+                    <span class="meta-txt" th:if="${a.createdAt}" th:text="${#temporals.format(a.createdAt,'dd/MM/yyyy HH:mm')}">Fecha</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="empty" th:if="${alerts == null or alerts.isEmpty()}">
+        <div class="empty-icon">✅</div>
+        Sin alertas activas en este momento
+    </div>
+</main>
+</body>
+</html>

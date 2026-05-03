@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+    <title>BMS — HVAC</title>
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:'Segoe UI',Tahoma,sans-serif;background:#f8fafc;color:#111;}
+        main{padding:2rem;max-width:1300px;margin:0 auto;}
+        .page-header{margin-bottom:2rem;}
+        .page-header h1{font-size:1.5rem;font-weight:700;letter-spacing:-.5px;}
+        .page-header p{font-size:.85rem;color:#6b7280;margin-top:.25rem;}
+        .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:2rem;}
+        .stat{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:1.25rem 1.5rem;}
+        .stat-label{font-size:.72rem;color:#6b7280;font-weight:500;text-transform:uppercase;letter-spacing:.5px;margin-bottom:.4rem;}
+        .stat-value{font-size:1.75rem;font-weight:700;color:#111;}
+        .stat-value .unit{font-size:.8rem;font-weight:400;color:#6b7280;margin-left:.2rem;}
+        .section-title{font-size:.78rem;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:1rem;margin-top:2rem;}
+        .zones{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;margin-bottom:2rem;}
+        .zone{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:1.25rem;border-left:4px solid #e5e7eb;}
+        .zone.st-ONLINE{border-left-color:#10b981;}
+        .zone.st-WARNING{border-left-color:#f59e0b;}
+        .zone.st-CRITICAL{border-left-color:#ef4444;}
+        .zone.st-OFFLINE{border-left-color:#d1d5db;}
+        .zone-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;}
+        .zone-name{font-weight:600;font-size:.9rem;}
+        .zone-code{font-size:.7rem;color:#9ca3af;margin-top:.1rem;}
+        .badge{font-size:.65rem;font-weight:600;padding:.2rem .6rem;border-radius:20px;text-transform:uppercase;}
+        .b-online{background:#f0fdf4;color:#16a34a;}
+        .b-warning{background:#fefce8;color:#ca8a04;}
+        .b-critical{background:#fef2f2;color:#dc2626;}
+        .b-offline{background:#f3f4f6;color:#6b7280;}
+        .metrics{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.75rem;}
+        .metric{background:#f8fafc;border-radius:8px;padding:.6rem .75rem;}
+        .m-label{font-size:.62rem;color:#9ca3af;text-transform:uppercase;letter-spacing:.4px;margin-bottom:.2rem;}
+        .m-value{font-size:.95rem;font-weight:600;color:#111;}
+        .m-value .u{font-size:.65rem;font-weight:400;color:#9ca3af;}
+        .m-value.hot{color:#ef4444;} .m-value.cold{color:#3b82f6;} .m-value.ok{color:#10b981;}
+        .zone-foot{display:flex;justify-content:space-between;align-items:center;margin-top:.75rem;}
+        .mode-badge{font-size:.65rem;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;padding:.2rem .6rem;border-radius:6px;}
+        .floor-txt{font-size:.72rem;color:#9ca3af;}
+        .bar-wrap{margin:.5rem 0;}
+        .bar-label{display:flex;justify-content:space-between;font-size:.65rem;color:#9ca3af;margin-bottom:.25rem;}
+        .bar{height:4px;background:#f3f4f6;border-radius:2px;overflow:hidden;}
+        .bar-fill{height:100%;border-radius:2px;}
+        .table-card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;}
+        table{width:100%;border-collapse:collapse;}
+        thead th{font-size:.72rem;color:#6b7280;text-align:left;padding:.9rem 1.1rem;border-bottom:1px solid #f3f4f6;font-weight:600;text-transform:uppercase;letter-spacing:.4px;}
+        tbody td{padding:.8rem 1.1rem;font-size:.85rem;border-bottom:1px solid #f9fafb;}
+        tbody tr:last-child td{border-bottom:none;}
+        tbody tr:hover{background:#fafafa;}
+        .eq-status{font-size:.65rem;font-weight:600;padding:.2rem .6rem;border-radius:20px;text-transform:uppercase;}
+        .eq-on{background:#f0fdf4;color:#16a34a;} .eq-off{background:#f3f4f6;color:#6b7280;} .eq-fault{background:#fef2f2;color:#dc2626;}
+        .load-bar{width:70px;height:5px;background:#f3f4f6;border-radius:3px;display:inline-block;vertical-align:middle;margin-right:.4rem;overflow:hidden;}
+        .load-fill{height:100%;border-radius:3px;}
+        .empty{text-align:center;padding:3rem;font-size:.82rem;color:#9ca3af;}
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments/nav :: nav('hvac')}"></div>
+<main>
+    <div class="page-header">
+        <h1>HVAC &amp; Climatización</h1>
+        <p>Monitoreo de zonas térmicas y equipos de climatización</p>
+    </div>
+
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-label">Zonas totales</div>
+            <div class="stat-value" th:text="${zones != null ? zones.size() : 0}">0</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Equipos activos</div>
+            <div class="stat-value">
+                <span th:text="${activeEquipCount ?: 0}">0</span>
+                <span class="unit">/ <span th:text="${totalEquipCount ?: 0}">0</span></span>
+            </div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Consumo HVAC</div>
+            <div class="stat-value">
+                <span th:text="${#numbers.formatDecimal(totalPowerHvac ?: 0, 1, 1)}">—</span>
+                <span class="unit">kW</span>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- CHARTS -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:2rem;">
+        <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:1.5rem;">
+            <div style="font-size:.78rem;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:1rem;">Temperatura por zona (°C)</div>
+            <canvas id="tempChart" height="110"></canvas>
+        </div>
+        <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:1.5rem;">
+            <div style="font-size:.78rem;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:1rem;">Humedad por zona (%)</div>
+            <canvas id="humChart" height="110"></canvas>
+        </div>
+    </div>
+
+    <script src="/bms/js/chart.min.js"></script>
+    <script th:inline="javascript">
+        const zones    = /*[[${zones}]]*/ [];
+        const zLabels  = zones.map(z => z.name || z.zoneCode || '?');
+        const temps    = zones.map(z => z.currentTemperature  || 0);
+        const setpts   = zones.map(z => z.setpointTemperature || 0);
+        const hums     = zones.map(z => z.currentHumidity     || 0);
+
+        new Chart(document.getElementById('tempChart'), {
+            type: 'bar',
+            data: {
+                labels: zLabels,
+                datasets: [
+                    {
+                        label: 'Actual °C',
+                        data: temps,
+                        backgroundColor: '#3b82f680',
+                        borderColor: '#2563eb',
+                        borderWidth: 2,
+                        borderRadius: 5,
+                        borderSkipped: false,
+                    },
+                    {
+                        label: 'Setpoint °C',
+                        data: setpts,
+                        type: 'line',
+                        borderColor: '#ef4444',
+                        borderDash: [5,4],
+                        borderWidth: 2,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#ef4444',
+                        fill: false,
+                        tension: 0.3,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { labels: { font: { size: 11 } } } },
+                scales: {
+                    y: { beginAtZero: false, min: 15, max: 30, grid: { color: '#f3f4f6' }, ticks: { font: { size: 11 } } },
+                    x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 30 } }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('humChart'), {
+            type: 'bar',
+            data: {
+                labels: zLabels,
+                datasets: [{
+                    label: 'Humedad %',
+                    data: hums,
+                    backgroundColor: '#06b6d480',
+                    borderColor: '#0891b2',
+                    borderWidth: 2,
+                    borderRadius: 5,
+                    borderSkipped: false,
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, max: 100, grid: { color: '#f3f4f6' }, ticks: { font: { size: 11 }, callback: v => v+'%' } },
+                    x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 30 } }
+                }
+            }
+        });
+    </script>
+
+    <div class="section-title">Zonas climatizadas</div>
+    <div class="zones" th:if="${zones != null and !zones.isEmpty()}">
+        <div th:each="z : ${zones}" class="zone" th:classappend="'st-' + (${z.status} ?: 'OFFLINE')">
+            <div class="zone-head">
+                <div>
+                    <div class="zone-name" th:text="${z.name}">Zona</div>
+                    <div class="zone-code" th:text="${z.zoneCode}">Z-00</div>
+                </div>
+                <span class="badge"
+                      th:classappend="${z.status == 'ONLINE'} ? 'b-online' : (${z.status == 'WARNING'} ? 'b-warning' : (${z.status == 'CRITICAL'} ? 'b-critical' : 'b-offline'))"
+                      th:text="${z.status ?: 'OFFLINE'}">ONLINE</span>
+            </div>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="m-label">Temp actual</div>
+                    <div class="m-value" th:classappend="${z.currentTemperature != null and z.currentTemperature > 25} ? 'hot' : (${z.currentTemperature != null and z.currentTemperature < 19} ? 'cold' : 'ok')">
+                        <span th:text="${z.currentTemperature != null} ? ${#numbers.formatDecimal(z.currentTemperature,1,1)} : '—'">—</span>
+                        <span class="u" th:if="${z.currentTemperature != null}">°C</span>
+                    </div>
+                </div>
+                <div class="metric">
+                    <div class="m-label">Setpoint</div>
+                    <div class="m-value">
+                        <span th:text="${z.setpointTemperature != null} ? ${#numbers.formatDecimal(z.setpointTemperature,1,1)} : '—'">—</span>
+                        <span class="u" th:if="${z.setpointTemperature != null}">°C</span>
+                    </div>
+                </div>
+                <div class="metric">
+                    <div class="m-label">Humedad</div>
+                    <div class="m-value">
+                        <span th:text="${z.currentHumidity != null} ? ${#numbers.formatDecimal(z.currentHumidity,1,0)} : '—'">—</span>
+                        <span class="u" th:if="${z.currentHumidity != null}">%</span>
+                    </div>
+                </div>
+                <div class="metric">
+                    <div class="m-label">CO₂</div>
+                    <div class="m-value" th:classappend="${z.co2Ppm != null and z.co2Ppm > 1000} ? 'hot' : ''">
+                        <span th:text="${z.co2Ppm ?: '—'}">—</span>
+                        <span class="u" th:if="${z.co2Ppm != null}">ppm</span>
+                    </div>
+                </div>
+            </div>
+            <div class="bar-wrap" th:if="${z.fanSpeedLevel != null}">
+                <div class="bar-label"><span>Ventilador</span><span th:text="${z.fanSpeedLevel}+'%'">0%</span></div>
+                <div class="bar"><div class="bar-fill" style="background:#3b82f6;" th:style="'width:'+${z.fanSpeedLevel}+'%;background:#3b82f6;'"></div></div>
+            </div>
+            <div class="zone-foot">
+                <span class="mode-badge" th:text="${z.mode ?: 'AUTO'}">AUTO</span>
+                <span class="floor-txt" th:text="${z.floor ?: '—'}">Piso</span>
+            </div>
+        </div>
+    </div>
+    <div class="empty" th:if="${zones == null or zones.isEmpty()}">Sin zonas registradas</div>
+
+    <div class="section-title">Equipos HVAC</div>
+    <div class="table-card" th:if="${equipment != null and !equipment.isEmpty()}">
+        <table>
+            <thead><tr>
+                <th>Equipo</th><th>Código</th><th>Tipo</th><th>Piso</th>
+                <th>Carga</th><th>Consumo</th><th>COP</th><th>Estado</th>
+            </tr></thead>
+            <tbody>
+                <tr th:each="e : ${equipment}">
+                    <td th:text="${e.name}">—</td>
+                    <td style="font-family:monospace;font-size:.8rem;color:#6b7280;" th:text="${e.equipmentCode}">—</td>
+                    <td style="color:#6b7280;" th:text="${e.type ?: '—'}">—</td>
+                    <td style="color:#6b7280;" th:text="${e.floor ?: '—'}">—</td>
+                    <td>
+                        <span class="load-bar" th:if="${e.loadPercentage != null}">
+                            <span class="load-fill" th:style="'width:'+${e.loadPercentage}+'%;background:#10b981'"></span>
+                        </span>
+                        <span th:text="${e.loadPercentage != null} ? ${#numbers.formatDecimal(e.loadPercentage,1,0)}+'%' : '—'">—</span>
+                    </td>
+                    <td th:text="${e.powerConsumptionKw != null} ? ${#numbers.formatDecimal(e.powerConsumptionKw,1,1)}+' kW' : '—'">—</td>
+                    <td th:text="${e.cop != null} ? ${#numbers.formatDecimal(e.cop,1,2)} : '—'">—</td>
+                    <td><span class="eq-status" th:classappend="${e.equipmentStatus=='ON'} ? 'eq-on' : (${e.equipmentStatus=='FAULT'} ? 'eq-fault' : 'eq-off')" th:text="${e.equipmentStatus ?: 'OFF'}">ON</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="empty" th:if="${equipment == null or equipment.isEmpty()}">Sin equipos registrados</div>
+</main>
+</body>
+</html>

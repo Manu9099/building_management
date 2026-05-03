@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head></head>
+<body>
+
+<nav th:fragment="nav(active)" style="
+    background:#fff; border-bottom:1px solid #e5e7eb;
+    padding:0 2rem; display:flex; align-items:center; height:60px;
+    position:sticky; top:0; z-index:100; box-shadow:0 1px 3px rgba(0,0,0,0.06);
+    font-family:'Segoe UI',sans-serif;">
+
+    <a th:href="@{/}" style="font-weight:700; font-size:1.1rem; color:#111; text-decoration:none; margin-right:2rem; letter-spacing:-0.5px;">
+        BMS <span style="color:#2563eb;">●</span>
+    </a>
+
+    <div style="display:flex; height:100%; gap:0.25rem;">
+        <a th:href="@{/}"
+           th:style="${active=='dashboard'} ? 'color:#2563eb;border-bottom:2px solid #2563eb;font-weight:600;' : 'color:#6b7280;border-bottom:2px solid transparent;'"
+           style="display:flex;align-items:center;padding:0 1rem;font-size:0.82rem;text-decoration:none;transition:color .15s;">
+            Dashboard
+        </a>
+        <a th:href="@{/hvac}"
+           th:style="${active=='hvac'} ? 'color:#2563eb;border-bottom:2px solid #2563eb;font-weight:600;' : 'color:#6b7280;border-bottom:2px solid transparent;'"
+           style="display:flex;align-items:center;padding:0 1rem;font-size:0.82rem;text-decoration:none;transition:color .15s;">
+            HVAC
+        </a>
+        <a th:href="@{/lighting}"
+           th:style="${active=='lighting'} ? 'color:#2563eb;border-bottom:2px solid #2563eb;font-weight:600;' : 'color:#6b7280;border-bottom:2px solid transparent;'"
+           style="display:flex;align-items:center;padding:0 1rem;font-size:0.82rem;text-decoration:none;transition:color .15s;">
+            Iluminación
+        </a>
+        <a th:href="@{/energy}"
+           th:style="${active=='energy'} ? 'color:#2563eb;border-bottom:2px solid #2563eb;font-weight:600;' : 'color:#6b7280;border-bottom:2px solid transparent;'"
+           style="display:flex;align-items:center;padding:0 1rem;font-size:0.82rem;text-decoration:none;transition:color .15s;">
+            Energía
+        </a>
+        <a th:href="@{/security}"
+           th:style="${active=='security'} ? 'color:#2563eb;border-bottom:2px solid #2563eb;font-weight:600;' : 'color:#6b7280;border-bottom:2px solid transparent;'"
+           style="display:flex;align-items:center;padding:0 1rem;font-size:0.82rem;text-decoration:none;transition:color .15s;">
+            Acceso
+        </a>
+        <a th:href="@{/alerts}"
+           th:style="${active=='alerts'} ? 'color:#2563eb;border-bottom:2px solid #2563eb;font-weight:600;' : 'color:#6b7280;border-bottom:2px solid transparent;'"
+           style="display:flex;align-items:center;padding:0 1rem;font-size:0.82rem;text-decoration:none;transition:color .15s;">
+            Alertas
+        </a>
+    </div>
+
+    <div style="margin-left:auto;display:flex;align-items:center;gap:1rem;">
+        <span style="display:flex;align-items:center;gap:0.4rem;font-size:0.75rem;color:#6b7280;">
+            <span style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block;"></span>
+            Sistema activo
+        </span>
+        <a th:href="@{/logout}"
+           style="font-size:0.78rem;color:#6b7280;text-decoration:none;border:1px solid #e5e7eb;padding:0.35rem 0.85rem;border-radius:6px;transition:all .15s;"
+           onmouseover="this.style.borderColor='#2563eb';this.style.color='#2563eb'"
+           onmouseout="this.style.borderColor='#e5e7eb';this.style.color='#6b7280'">
+            Salir
+        </a>
+    </div>
+</nav>
+
+</body>
+</html>

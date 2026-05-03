@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+    <title>BMS — Iluminación</title>
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:'Segoe UI',Tahoma,sans-serif;background:#f8fafc;color:#111;}
+        main{padding:2rem;max-width:1300px;margin:0 auto;}
+        .page-header{margin-bottom:2rem;}
+        .page-header h1{font-size:1.5rem;font-weight:700;letter-spacing:-.5px;}
+        .page-header p{font-size:.85rem;color:#6b7280;margin-top:.25rem;}
+        .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:2rem;}
+        .stat{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:1.25rem 1.5rem;}
+        .stat-label{font-size:.72rem;color:#6b7280;font-weight:500;text-transform:uppercase;letter-spacing:.5px;margin-bottom:.4rem;}
+        .stat-value{font-size:1.75rem;font-weight:700;color:#111;}
+        .stat-value .unit{font-size:.8rem;font-weight:400;color:#6b7280;margin-left:.2rem;}
+        .section-title{font-size:.78rem;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:1rem;}
+        .table-card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;}
+        table{width:100%;border-collapse:collapse;}
+        thead th{font-size:.72rem;color:#6b7280;text-align:left;padding:.9rem 1.1rem;border-bottom:1px solid #f3f4f6;font-weight:600;text-transform:uppercase;letter-spacing:.4px;}
+        tbody td{padding:.85rem 1.1rem;font-size:.85rem;border-bottom:1px solid #f9fafb;}
+        tbody tr:last-child td{border-bottom:none;}
+        tbody tr:hover{background:#fafafa;}
+        .badge{font-size:.65rem;font-weight:600;padding:.2rem .6rem;border-radius:20px;text-transform:uppercase;}
+        .b-on{background:#fefce8;color:#ca8a04;} .b-off{background:#f3f4f6;color:#6b7280;}
+        .b-motion{background:#eff6ff;color:#2563eb;} .b-auto{background:#f0fdf4;color:#16a34a;}
+        .bar{width:80px;height:5px;background:#f3f4f6;border-radius:3px;display:inline-block;vertical-align:middle;margin-right:.4rem;overflow:hidden;}
+        .bar-fill{height:100%;border-radius:3px;background:#f59e0b;}
+        .empty{text-align:center;padding:3rem;font-size:.82rem;color:#9ca3af;}
+        .mono{font-family:monospace;font-size:.78rem;color:#6b7280;}
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments/nav :: nav('lighting')}"></div>
+<main>
+    <div class="page-header">
+        <h1>Iluminación</h1>
+        <p>Control y monitoreo de circuitos de iluminación</p>
+    </div>
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-label">Circuitos totales</div>
+            <div class="stat-value" th:text="${circuits != null ? circuits.size() : 0}">0</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Circuitos activos</div>
+            <div class="stat-value" th:text="${activeCircuits ?: 0}">0</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Consumo total</div>
+            <div class="stat-value">
+                <span th:text="${totalPower != null} ? ${#numbers.formatDecimal(totalPower,1,2)} : '0.00'">0</span>
+                <span class="unit">kW</span>
+            </div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Con movimiento</div>
+            <div class="stat-value" th:text="${motionCount ?: 0}">0</div>
+        </div>
+    </div>
+
+    <div class="section-title">Circuitos de iluminación</div>
+    <div class="table-card" th:if="${circuits != null and !circuits.isEmpty()}">
+        <table>
+            <thead><tr>
+                <th>Nombre</th><th>Código</th><th>Piso</th><th>Zona</th>
+                <th>Tipo</th><th>Dimmer</th><th>Lux</th><th>Consumo</th>
+                <th>Movimiento</th><th>Modo</th><th>Estado</th>
+            </tr></thead>
+            <tbody>
+                <tr th:each="c : ${circuits}">
+                    <td th:text="${c.name}">—</td>
+                    <td class="mono" th:text="${c.circuitCode}">—</td>
+                    <td style="color:#6b7280;" th:text="${c.floor ?: '—'}">—</td>
+                    <td style="color:#6b7280;" th:text="${c.zone ?: '—'}">—</td>
+                    <td style="color:#6b7280;" th:text="${c.lightType ?: '—'}">—</td>
+                    <td>
+                        <span class="bar" th:if="${c.dimmerLevel != null}">
+                            <span class="bar-fill" th:style="'width:'+${c.dimmerLevel}+'%'"></span>
+                        </span>
+                        <span th:text="${c.dimmerLevel != null} ? ${c.dimmerLevel}+'%' : '—'">—</span>
+                    </td>
+                    <td th:text="${c.luxLevel != null} ? ${c.luxLevel}+' lx' : '—'">—</td>
+                    <td th:text="${c.powerConsumptionKw != null} ? ${#numbers.formatDecimal(c.powerConsumptionKw,1,2)}+' kW' : '—'">—</td>
+                    <td>
+                        <span class="badge" th:if="${c.motionDetected}" th:classappend="'b-motion'">Sí</span>
+                        <span style="color:#9ca3af;font-size:.8rem;" th:unless="${c.motionDetected}">—</span>
+                    </td>
+                    <td>
+                        <span class="badge b-auto" th:if="${c.autoMode}">Auto</span>
+                        <span style="color:#9ca3af;font-size:.8rem;" th:unless="${c.autoMode}">Manual</span>
+                    </td>
+                    <td>
+                        <span class="badge" th:classappend="${c.isOn} ? 'b-on' : 'b-off'" th:text="${c.isOn} ? 'Encendido' : 'Apagado'">—</span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="empty" th:if="${circuits == null or circuits.isEmpty()}">Sin circuitos registrados</div>
+</main>
+</body>
+</html>

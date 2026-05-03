@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+    <title>BMS — Acceso</title>
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:'Segoe UI',Tahoma,sans-serif;background:#f8fafc;color:#111;}
+        main{padding:2rem;max-width:1300px;margin:0 auto;}
+        .page-header{margin-bottom:2rem;}
+        .page-header h1{font-size:1.5rem;font-weight:700;letter-spacing:-.5px;}
+        .page-header p{font-size:.85rem;color:#6b7280;margin-top:.25rem;}
+        .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:2rem;}
+        .stat{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:1.25rem 1.5rem;}
+        .stat-label{font-size:.72rem;color:#6b7280;font-weight:500;text-transform:uppercase;letter-spacing:.5px;margin-bottom:.4rem;}
+        .stat-value{font-size:1.75rem;font-weight:700;color:#111;}
+        .grid2{display:grid;grid-template-columns:1fr 2fr;gap:1.5rem;margin-bottom:2rem;}
+        .section-title{font-size:.78rem;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:1rem;}
+        .card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;}
+        .card-header{padding:1rem 1.25rem;border-bottom:1px solid #f3f4f6;font-size:.82rem;font-weight:600;color:#374151;}
+        table{width:100%;border-collapse:collapse;}
+        thead th{font-size:.68rem;color:#6b7280;text-align:left;padding:.75rem 1.1rem;border-bottom:1px solid #f3f4f6;font-weight:600;text-transform:uppercase;letter-spacing:.4px;}
+        tbody td{padding:.8rem 1.1rem;font-size:.82rem;border-bottom:1px solid #f9fafb;}
+        tbody tr:last-child td{border-bottom:none;}
+        tbody tr:hover{background:#fafafa;}
+        .badge{font-size:.65rem;font-weight:600;padding:.2rem .55rem;border-radius:20px;text-transform:uppercase;}
+        .b-open{background:#fef2f2;color:#dc2626;} .b-closed{background:#f0fdf4;color:#16a34a;}
+        .b-locked{background:#f0fdf4;color:#16a34a;} .b-unlocked{background:#fef9c3;color:#a16207;}
+        .b-alarm{background:#fef2f2;color:#dc2626;}
+        .b-granted{background:#f0fdf4;color:#16a34a;} .b-denied{background:#fef2f2;color:#dc2626;}
+        .door-item{display:flex;justify-content:space-between;align-items:center;padding:.9rem 1.25rem;border-bottom:1px solid #f3f4f6;}
+        .door-item:last-child{border-bottom:none;}
+        .door-name{font-size:.85rem;font-weight:500;}
+        .door-meta{font-size:.72rem;color:#9ca3af;margin-top:.15rem;}
+        .door-badges{display:flex;gap:.4rem;flex-wrap:wrap;}
+        .mono{font-family:monospace;font-size:.75rem;color:#6b7280;}
+        .empty{text-align:center;padding:2rem;font-size:.82rem;color:#9ca3af;}
+        @media(max-width:900px){.grid2{grid-template-columns:1fr;}}
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments/nav :: nav('security')}"></div>
+<main>
+    <div class="page-header">
+        <h1>Control de Acceso</h1>
+        <p>Monitoreo de puertas y registros de acceso</p>
+    </div>
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-label">Puertas totales</div>
+            <div class="stat-value" th:text="${doors != null ? doors.size() : 0}">0</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Puertas abiertas</div>
+            <div class="stat-value" th:text="${openDoors ?: 0}">0</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Con alarma</div>
+            <div class="stat-value" th:text="${alarmDoors ?: 0}">0</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">Registros recientes</div>
+            <div class="stat-value" th:text="${logs != null ? logs.size() : 0}">0</div>
+        </div>
+    </div>
+
+    <div class="grid2">
+        <!-- DOORS -->
+        <div>
+            <div class="section-title">Estado de puertas</div>
+            <div class="card">
+                <div th:if="${doors != null and !doors.isEmpty()}">
+                    <div th:each="d : ${doors}" class="door-item">
+                        <div>
+                            <div class="door-name" th:text="${d.name}">Puerta</div>
+                            <div class="door-meta" th:text="${d.floor ?: '—'} + ' · Nivel ' + (${d.accessLevel ?: '—'})">Piso</div>
+                        </div>
+                        <div class="door-badges">
+                            <span class="badge" th:classappend="${d.isOpen} ? 'b-open' : 'b-closed'" th:text="${d.isOpen} ? 'Abierta' : 'Cerrada'">—</span>
+                            <span class="badge b-alarm" th:if="${d.alarmActive}">Alarma</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="empty" th:if="${doors == null or doors.isEmpty()}">Sin puertas registradas</div>
+            </div>
+        </div>
+
+        <!-- LOGS -->
+        <div>
+            <div class="section-title">Últimos accesos</div>
+            <div class="card">
+                <table th:if="${logs != null and !logs.isEmpty()}">
+                    <thead><tr>
+                        <th>Persona</th><th>Puerta</th><th>Piso</th><th>Método</th><th>Resultado</th><th>Hora</th>
+                    </tr></thead>
+                    <tbody>
+                        <tr th:each="l : ${logs}">
+                            <td th:text="${l.personName ?: '—'}">—</td>
+                            <td th:text="${l.doorName ?: l.doorCode ?: '—'}">—</td>
+                            <td style="color:#6b7280;" th:text="${l.floor ?: '—'}">—</td>
+                            <td class="mono" th:text="${l.accessMethod ?: '—'}">—</td>
+                            <td>
+                                <span class="badge" th:classappend="${l.result == 'GRANTED'} ? 'b-granted' : 'b-denied'" th:text="${l.result ?: '—'}">—</span>
+                            </td>
+                            <td style="color:#9ca3af;font-size:.75rem;" th:text="${l.timestamp != null} ? ${#temporals.format(l.timestamp,'HH:mm dd/MM')} : '—'">—</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="empty" th:if="${logs == null or logs.isEmpty()}">Sin registros recientes</div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>
